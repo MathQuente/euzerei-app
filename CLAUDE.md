@@ -34,6 +34,17 @@ A API só trabalha com cookie. Regras que não podem quebrar (`lib/src/core/sess
 - Rota pública nova em `/auth/*` entra em `_publicPaths`.
 - Log nunca inclui corpo, query ou cabeçalho.
 
+## Login
+
+- `SessionCubit` (um só) diz quem usa o app; o `go_router` redireciona por `sessionRedirect` em `lib/routes.dart`. Tela não navega depois de entrar ou sair: muda o estado.
+- Google: seletor nativo (`google_sign_in`), que devolve um token para `POST /auth/app/google`. Precisa, no Google Cloud do cliente web, de um cliente Android com `com.euzerei.app` e o SHA-1 de quem assina o build (debug agora; Play na publicação).
+- Discord: Custom Tab com PKCE, volta por `com.euzerei.app://auth` (`CallbackActivity` no `AndroidManifest.xml`) e troca o código em `POST /auth/app/exchange`.
+- Login por e-mail e troca do código mandam `x-client: app`, que pede à API a sessão de 90 dias.
+- Os links de confirmação e de redefinição de senha abrem o site.
+- No `lib`, e-mail ou senha errados respondem **400** (`ClientError`), não 401.
+- A splash só anima depois do primeiro quadro chegar à tela; antes disso a abertura nativa a esconde.
+- "Continuar sem conta" não é lembrado entre aberturas (rever na Fase 2).
+
 ## Arquitetura
 
 - `presentation -> domain <- data <- infrastructure`; `domain/` não importa Flutter nem `dio`.

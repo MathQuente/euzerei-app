@@ -101,8 +101,12 @@ class SessionManager {
 
   Future<void> clear() async {
     _clearedGeneration = ++_generation;
-    await _storage.delete(_lastRefreshKey);
-    await _cookieJar.deleteAll();
+    // Os cookies primeiro: são eles que mantêm a pessoa logada.
+    try {
+      await _cookieJar.deleteAll();
+    } finally {
+      await _storage.delete(_lastRefreshKey);
+    }
   }
 
   Future<void> expire() async {
