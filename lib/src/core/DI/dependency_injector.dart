@@ -5,6 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 
+import '../../app/features/auth/data/datasources/auth_remote_datasource.dart';
+import '../../app/features/auth/data/datasources/google_sign_in_datasource.dart';
+import '../../app/features/auth/data/datasources/oauth_browser_datasource.dart';
+import '../../app/features/auth/data/repositories/auth_repository_impl.dart';
+import '../../app/features/auth/domain/repositories/auth_repository_interface.dart';
+import '../../app/features/auth/domain/usecases/forgot_password_usecase.dart';
+import '../../app/features/auth/domain/usecases/login_usecase.dart';
+import '../../app/features/auth/domain/usecases/logout_usecase.dart';
+import '../../app/features/auth/domain/usecases/provider_login_usecase.dart';
+import '../../app/features/auth/domain/usecases/register_usecase.dart';
+import '../../app/features/auth/domain/usecases/restore_session_usecase.dart';
+import '../../app/features/auth/presentation/bloc/auth_bloc.dart';
+import '../../app/features/auth/presentation/bloc/session_cubit.dart';
 import '../client_http/client_http.dart';
 import '../client_http/dio/debug_log_interceptor.dart';
 import '../client_http/dio/dio_factory.dart';
@@ -38,4 +51,42 @@ void setupDependencyInjector({Logger? logger}) {
     ..registerSingleton<Dio>(dio)
     ..registerSingleton<SessionManager>(session)
     ..registerSingleton<IRestClient>(RestClientDioImpl(dio: dio));
+
+  _setupAuth();
+}
+
+void _setupAuth() {
+  injector
+    ..registerLazySingleton<IAuthRepository>(
+      () => AuthRepositoryImpl(
+        datasource: AuthRemoteDatasource(client: injector()),
+        browser: OAuthBrowserDatasource(),
+        google: GoogleSignInDatasource(
+          serverClientId: Env.googleServerClientId,
+        ),
+        session: injector(),
+        apiUrl: Env.apiUrl,
+      ),
+    )
+    ..registerFactory(() => LoginUsecase(repository: injector()))
+    ..registerFactory(() => RegisterUsecase(repository: injector()))
+    ..registerFactory(() => ForgotPasswordUsecase(repository: injector()))
+    ..registerFactory(() => ProviderLoginUsecase(repository: injector()))
+    ..registerFactory(() => RestoreSessionUsecase(repository: injector()))
+    ..registerFactory(() => LogoutUsecase(repository: injector()))
+    ..registerFactory(
+      () => AuthBloc(
+        login: injector(),
+        register: injector(),
+        forgotPassword: injector(),
+        providerLogin: injector(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => SessionCubit(
+        restoreSession: injector(),
+        logout: injector(),
+        expired: injector<SessionManager>().expired,
+      ),
+    );
 }

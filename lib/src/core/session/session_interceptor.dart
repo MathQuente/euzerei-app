@@ -25,6 +25,7 @@ class SessionInterceptor extends Interceptor {
     '/auth/refresh',
     '/auth/logout',
     '/auth/app/exchange',
+    '/auth/app/google',
   };
 
   final SessionManager _session;

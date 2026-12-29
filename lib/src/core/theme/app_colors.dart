@@ -13,6 +13,12 @@ abstract final class AppColors {
   static const card = Color(0xFF181920);
   static const border = Color(0xFF2A2B36);
   static const fieldBorder = Color(0xFF6B6F86);
+  static const textMuted = Color(0xFF9CA3AF);
+  static const textSoft = Color(0xFFD1D5DB);
+  static const error = Color(0xFFF87171);
+  static const errorText = Color(0xFFFCA5A5);
+  static const errorSurface = Color(0xFF2A1216);
+  static const errorBorder = Color(0xFF7F1D1D);
 }
 
 abstract final class AppRadius {

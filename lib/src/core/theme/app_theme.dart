@@ -14,6 +14,7 @@ ThemeData buildAppTheme() {
     secondary: AppColors.primaryLight,
     surface: AppColors.background,
     surfaceContainer: AppColors.card,
+    error: AppColors.error,
     outline: AppColors.fieldBorder,
     outlineVariant: AppColors.border,
   );
@@ -63,6 +64,10 @@ ThemeData buildAppTheme() {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.backgroundDarker,
+      errorStyle: const TextStyle(fontSize: 14, color: AppColors.error),
+      errorMaxLines: 2,
       enabledBorder: field(AppColors.fieldBorder),
       focusedBorder: field(AppColors.primaryLight),
       errorBorder: field(scheme.error),

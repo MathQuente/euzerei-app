@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Símbolo do site dentro da área segura do ícone adaptável. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.2828"
+        android:scaleY="0.2828"
+        android:translateX="22.21"
+        android:translateY="17.8">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M24,60L200.8,60L200.8,88.05L120.9,167.95L200.8,167.95L200.8,196L24,196Z M52.05,167.95L81.8,167.95L161.7,88.05L52.05,88.05Z M52.05,113.97L89.45,113.97L89.45,142.03L52.05,142.03Z" />
+    </group>
+</vector>
