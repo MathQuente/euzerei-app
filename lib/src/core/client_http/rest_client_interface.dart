@@ -1,0 +1,14 @@
+import 'rest_client_request.dart';
+import 'rest_client_response.dart';
+
+abstract interface class IRestClient {
+  Future<RestClientResponse> get(RestClientRequest request);
+
+  Future<RestClientResponse> post(RestClientRequest request);
+
+  Future<RestClientResponse> put(RestClientRequest request);
+
+  Future<RestClientResponse> patch(RestClientRequest request);
+
+  Future<RestClientResponse> delete(RestClientRequest request);
+}
