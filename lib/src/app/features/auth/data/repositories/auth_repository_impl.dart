@@ -24,12 +24,14 @@ class AuthRepositoryImpl implements IAuthRepository {
     required SessionManager session,
     required String apiUrl,
     Pkce Function() pkce = Pkce.generate,
+    Duration logoutTimeout = const Duration(seconds: 5),
   })  : _datasource = datasource,
         _browser = browser,
         _google = google,
         _session = session,
         _apiUrl = apiUrl,
-        _pkce = pkce;
+        _pkce = pkce,
+        _logoutTimeout = logoutTimeout;
 
   static const wrongCredentials =
       'Não foi possível entrar. Confira o e-mail e a senha.';
@@ -51,6 +53,7 @@ class AuthRepositoryImpl implements IAuthRepository {
   final SessionManager _session;
   final String _apiUrl;
   final Pkce Function() _pkce;
+  final Duration _logoutTimeout;
 
   @override
   AsyncResult<UserEntity> currentUser() => _guard(_me);
@@ -62,6 +65,17 @@ class AuthRepositoryImpl implements IAuthRepository {
     );
   }
 
+  /// Depois de a API aceitar o login os cookies já estão no aparelho: se o
+  /// perfil não vier, eles não podem ficar para trás.
+  Future<UserEntity> _meOrDiscard() async {
+    try {
+      return await _me();
+    } catch (_) {
+      await _session.clear();
+      rethrow;
+    }
+  }
+
   @override
   AsyncResult<UserEntity> login(LoginParams params) => _guard(() async {
         try {
@@ -70,7 +84,7 @@ class AuthRepositoryImpl implements IAuthRepository {
           if (error.statusCode != 400) rethrow;
           throw const WrongCredentialsException(message: wrongCredentials);
         }
-        return _me();
+        return _meOrDiscard();
       });
 
   @override
@@ -121,7 +135,7 @@ class AuthRepositoryImpl implements IAuthRepository {
           );
         }
         await _datasource.exchange(code, pkce.verifier);
-        return _me();
+        return _meOrDiscard();
       });
 
   Future<UserEntity> _loginWithGoogle(bool acceptedTerms) async {
@@ -142,25 +156,27 @@ class AuthRepositoryImpl implements IAuthRepository {
       }
       rethrow;
     }
-    return _me();
+    return _meOrDiscard();
   }
 
-  /// O aparelho esquece a sessão mesmo sem rede.
+  /// O aparelho esquece a sessão mesmo sem rede ou com o servidor lento.
   @override
   AsyncResult<Unit> logout() => _guard(() async {
         try {
-          await _datasource.logout();
-        } on RestClientException {
-          // Sem resposta do servidor: o refresh token vence sozinho.
+          await _bestEffort(_datasource.logout);
+          await _bestEffort(_google.signOut);
+        } finally {
+          await _session.clear();
         }
-        try {
-          await _google.signOut();
-        } catch (_) {
-          // Melhor esforço: sair do app não depende do Google.
-        }
-        await _session.clear();
         return unit;
       });
+
+  /// Sem resposta, o refresh token vence sozinho.
+  Future<void> _bestEffort(Future<void> Function() action) async {
+    try {
+      await action().timeout(_logoutTimeout);
+    } catch (_) {}
+  }
 
   Future<Result<T>> _guard<T extends Object>(
     Future<T> Function() action,

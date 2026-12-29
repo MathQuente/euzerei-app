@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -23,6 +24,7 @@ class FakeApi implements HttpClientAdapter {
   final statuses = <String, int>{};
   final bodies = <String, Map<String, dynamic>>{};
   bool offline = false;
+  String? hang;
 
   @override
   Future<ResponseBody> fetch(
@@ -31,6 +33,7 @@ class FakeApi implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    if (options.path == hang) await Completer<void>().future;
     if (offline) {
       throw DioException.connectionError(
         requestOptions: options,
@@ -85,6 +88,7 @@ void main() {
     google = FakeGoogle();
     repository = AuthRepositoryImpl(
       google: google,
+      logoutTimeout: const Duration(milliseconds: 50),
       datasource: AuthRemoteDatasource(client: RestClientDioImpl(dio: dio)),
       browser: OAuthBrowserDatasource(
         authenticate: ({required url, required callbackUrlScheme}) async {
@@ -280,6 +284,41 @@ void main() {
 
     google.failing = true;
     expect((await repository.logout()).isSuccess(), isTrue);
+  });
+
+  Future<void> withCookie() => cookies.saveFromResponse(
+        Uri.parse('https://api.teste/api/auth/refresh'),
+        [Cookie('refreshToken', 'r1')..path = '/'],
+      );
+
+  Future<List<Cookie>> storedCookies() =>
+      cookies.loadForRequest(Uri.parse('https://api.teste/api/auth/refresh'));
+
+  test('login sem perfil não deixa cookie no aparelho', () async {
+    api.statuses['/users/me'] = 500;
+    final attempts = [
+      () => repository.login(LoginParams()),
+      () => repository.loginWithProvider(AuthProvider.google,
+          acceptedTerms: false),
+      () => repository.loginWithProvider(AuthProvider.discord,
+          acceptedTerms: false),
+    ];
+    for (final attempt in attempts) {
+      await withCookie();
+      expect((await attempt()).isError(), isTrue);
+      expect(await storedCookies(), isEmpty);
+    }
+  });
+
+  test('servidor mudo não segura a saída', () async {
+    await withCookie();
+    api.hang = '/auth/logout';
+
+    final result =
+        await repository.logout().timeout(const Duration(seconds: 2));
+
+    expect(result.isSuccess(), isTrue);
+    expect(await storedCookies(), isEmpty);
   });
 
   test('sair apaga os cookies mesmo sem rede', () async {
